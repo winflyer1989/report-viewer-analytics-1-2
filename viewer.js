@@ -27,7 +27,9 @@ el('#unlock').onsubmit=async event=>{
    if(saved==='ru') document.querySelector('#lang-ru').checked=true;
    document.documentElement.lang=saved;
    mountResearch();
+   applyStudyView();
    syncResearch();
+  applyStudyView();
  } catch(error) {
    message.textContent=error.name==='OperationError'?'Password did not match.':'Could not open report.';
  } finally {busy=false;}
@@ -38,6 +40,7 @@ document.addEventListener('change',event=>{
   document.documentElement.lang=locale;
   try { localStorage.setItem('mamu-analytics-language',locale); } catch {}
   syncResearch();
+  applyStudyView();
  }
 });
 document.addEventListener('click',e=>{let b=e.target.closest('button[data-tab],button[data-study]');if(!b)return;let k=b.dataset.tab?'tab':'study',v=b.dataset[k],p=k==='tab'?'page':'studyPage';document.querySelectorAll('button[data-'+k+']').forEach(x=>x.classList.toggle('active',x.dataset[k]===v));document.querySelectorAll(k==='tab'?'[data-page]':'[data-study-page]').forEach(x=>x.hidden=x.dataset[p]!==v);});document.addEventListener('click',e=>{for(const k of ['period','mode']){let b=e.target.closest('button[data-'+k+']');if(!b)continue;let v=b.dataset[k];document.querySelectorAll('button[data-'+k+']').forEach(x=>x.classList.toggle('active',x.dataset[k]===v));document.querySelectorAll('[data-'+k+'-page]').forEach(x=>x.hidden=x.getAttribute('data-'+k+'-page')!==v);}});document.addEventListener('change',e=>{if(!e.target.matches('.history'))return;let v=e.target.value;document.querySelectorAll('.history').forEach(x=>x.value=v);document.querySelectorAll('[data-history]').forEach(x=>x.hidden=x.dataset.history!==v);});
@@ -66,5 +69,43 @@ function syncResearch(){
   }
 }
 document.addEventListener('click',e=>{
-  if(e.target.closest('[data-study]')) { syncResearch(); window.scrollTo(0,0); }
+  if(e.target.closest('[data-study]')) { syncResearch(); applyStudyView(); window.scrollTo(0,0); }
+  const button=e.target.closest('[data-read-mode]');
+  if(button) {
+    chosenStudyView=button.dataset.readMode;
+    try { localStorage.setItem('mamu-study-view',chosenStudyView); } catch {}
+    applyStudyView();
+  }
+});
+
+function storedStudyView(){
+  try {
+    const stored=localStorage.getItem('mamu-study-view');
+    return stored==='original'||stored==='reading'?stored:null;
+  } catch { return null; }
+}
+let chosenStudyView=storedStudyView();
+const phoneStudyView=matchMedia('(max-width: 600px)');
+phoneStudyView.addEventListener('change',()=>{if(!chosenStudyView)applyStudyView();});
+function applyStudyView(){
+  const mode=chosenStudyView||(phoneStudyView.matches?'reading':'original');
+  document.querySelectorAll('[data-research-slot]').forEach(el=>el.hidden=mode!=='original');
+  document.querySelectorAll('[data-reading-slot]').forEach(el=>el.hidden=mode!=='reading');
+  document.querySelectorAll('[data-read-mode]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.readMode===mode)));
+}
+let pageTap=null;
+document.addEventListener('pointerdown',e=>{
+  pageTap=e.isPrimary && e.target.closest('.rs-paper') ? {x:e.clientX,y:e.clientY} : null;
+});
+document.addEventListener('pointercancel',()=>{pageTap=null;});
+document.addEventListener('click',e=>{
+  const paper=e.target.closest('.rs-paper');
+  const start=pageTap;
+  pageTap=null;
+  if(!paper||!start||e.target.closest('a,button')||Math.hypot(e.clientX-start.x,e.clientY-start.y)>10)return;
+  const report=paper.closest('.mamu-source-report');
+  const fit=report.querySelector('.rs-zoom1');
+  const next=fit.checked?report.querySelector('.rs-zoom2'):fit;
+  next.click();
+  if(next===fit)report.querySelectorAll('.rs-page').forEach(page=>{page.scrollLeft=0;});
 });
