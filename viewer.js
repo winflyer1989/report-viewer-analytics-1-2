@@ -361,8 +361,10 @@ function checksLink34(parent,p,s){
  if(s.cur.v.avg!=null&&s.cur.v.avg_positive!=null)
   jr(row,'span',t('All closed → paid average: ','По всем закрытым → средний оплаченный: ')+jmoney(p,s.cur.v.avg)+' → '+jmoney(p,s.cur.v.avg_positive)+' IDR');
  ja(row,t('Finance → Checks and payments','Финансы → Чеки и оплата'),()=>{
-  if(jd.fold['closed-finance']){jd.fold['closed-finance']=false;jrenderAll()}
-  const fin=jroot(p).querySelector('[data-jade] details[data-j-fold="fin-checks"]');
+  const finance=jroot(p).querySelector('[data-jade] [data-j-section=finance]');
+  const title=finance?.querySelector(':scope > button.title');
+  if(title?.getAttribute('aria-expanded')==='false')title.click();
+  const fin=finance?.querySelector('details[data-j-fold="fin-checks"]');
   if(fin){fin.open=true;fin.scrollIntoView({block:'start'});fin.querySelector('summary')?.focus({preventScroll:true})}
  },{'data-j-check-link':'',class:'j-pill'});
 }
